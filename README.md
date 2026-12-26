@@ -13,7 +13,7 @@ A portfolio-oriented business automation workspace, built by starting with one t
 - Document AI with bilingual extraction, reconciliation, approval and CSV export.
 - Knowledge AI indexes synthetic source passages with local MiniLM embeddings, owner-scoped pgvector retrieval and extractive citations.
 - Payment AI simulates six transaction outcomes, with deterministic risk classification and a review checklist. See the [runbook](docs/payment-runbook.md).
-- Voice remains planned.
+- Voice AI provides a bilingual deterministic text receptionist and confirmed simulated booking history; live speech is not implemented.
 
 ## Fastest start — no API keys
 
@@ -55,7 +55,7 @@ The server reserves one attempt per user and input per UTC day before inference 
 
 Open [Documents](http://127.0.0.1:3000/documents). Choose **Totals mismatch**, extract, verify the discrepancy, correct the total to 120.00 and approve. Export CSV and reload. Try the [synthetic digital PDF](web/tests/invoices/digital.pdf) when signed in.
 
-- Browser-only FIXTURE stores pasted examples locally. With Supabase configured, sign in. Apply all six migrations in order. On an existing local stack run **npx supabase migration up --local** from the root. Set SUPABASE_SECRET_KEY server-side.
+- Browser-only FIXTURE stores pasted examples locally. With Supabase configured, sign in. Apply all seven migrations in order. On an existing local stack run **npx supabase migration up --local** from the root. Set SUPABASE_SECRET_KEY server-side.
 - For PDF support run **python -m pip install pypdf==6.21.4** in a dedicated Python environment and set PDF_PYTHON in web/.env.local to its interpreter path. Restart Next from web/.
 - DOCUMENT_AI_MODE defaults to fixture. Documents use DIRECT independently of Sales and Support. Only after paid-use approval, setting DOCUMENT_AI_MODE=live sends extracted text to OpenAI with shared model settings and daily quota. Use synthetic data only.
 - Fixed extraction expects one English or French label per line. Use YYYY-MM-DD or DD/MM/YYYY, MAD, EUR or USD, and nonnegative amounts with up to two decimals. Subtotal plus tax must equal total exactly.
@@ -82,6 +82,13 @@ Passages use up to 680 characters with 80-character overlap. The title provides 
 
 The SQL function returns four nearest owner-visible passages by exact cosine distance. A long shared term in both title and passage can add 0.08 for selection. The score floor is 0.48 and at most two close matches are quoted. The displayed score is raw cosine similarity. Answers are verbatim extracts with document and passage references. No generative model writes answers. Check the citation before relying on the excerpt.
 
+## Voice AI — simulated text receptionist
+
+Open [Voice AI](http://127.0.0.1:3000/voice). Start a text session in English or French. For English, enter **Demo A**, **website**, **1**, and finally **CONFIRM**. For French, enter **Demo B**, **automatisation**, **2**, then **CONFIRMER**. The alias and purpose are allowlisted; FAQ returns fixed fictional service information. Stop before confirmation to discard the draft. BACK/RETOUR changes a proposed slot.
+
+- SIMULATED means no microphone, speech model, audio session, external appointment, or provider call. The three dates are fixed fictional scenario data, not real availability. Browser history is stored locally; with configured Supabase the app requires sign-in and migration `202612260007_voice.sql`. Each owner's slot is unique; an explicitly confirmed request is validated on the server and a duplicate returns 409. No transcripts are persisted.
+- From the root, apply pending migrations to your existing local stack with `npx supabase migration up --local`. Restart the app, sign in, and run `node workflows/verify-voice.cjs` for invalid request, concurrent conflict, owner isolation and direct write denial checks. It creates and removes a temporary test owner. It never calls an external voice service.
+- Live ElevenLabs remains deferred. When explicitly approved, create a **private** agent with authentication and domain restrictions; configure the fictional FAQ, English/French and minimal retention. Keep the restricted API key and the agent ID in ignored server configuration. See [agent authentication](https://elevenlabs.io/docs/eleven-agents/customization/authentication) and [React SDK](https://elevenlabs.io/docs/eleven-agents/libraries/react). A future authenticated, rate-limited server endpoint must issue the official temporary credential; only start the microphone on a user click, handle permission denial, and expose stop. Register a client tool that proposes a permitted demo slot for a separate explicit confirmation, then uses the authenticated booking API; never trust the model alone to approve. Verify provider privacy settings, session access and spending limits before running a real session. These are next implementation steps, not a working voice integration.
 ## Checks
 
 ```sh
@@ -109,3 +116,4 @@ When using an already installed Chromium executable, set the `CHROMIUM_PATH` env
 
 ## Safety and scope
 Use fictional data only. The fixture workflow never fetches websites, uses a real AI model, sends a message or makes a payment. Browser storage does not provide access controls; it may be cleared. Database mode requires explicit setup and test users. The local daily storage cap and server precheck are not production-grade spending controls. Live Sales uses a separate database reservation. Workflow callbacks verify a separate secret, job ownership and branch.
+
