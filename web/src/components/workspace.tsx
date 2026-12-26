@@ -27,9 +27,9 @@ function Status({status}:{status:Run["status"]}){return <span className={"status
 function Empty({children,icon}:{children:ReactNode;icon?:ReactNode}){return <div className="empty"><span className="empty-icon">{icon||<Activity size={22}/>}</span>{children}</div>;}
 function Mode({live,n8n}:{live:boolean;n8n:boolean}){return <span className="mode"><FlaskConical size={14}/> {live?"LIVE":"FIXTURE"} · {n8n?"N8N":"DIRECT"}</span>;}
 
-type Props={documentMode:string;n8n:boolean;live:boolean;setupError:string;section:string;requestedRun?:string;configured:boolean;signedIn:boolean;initialRuns:Run[];databaseError:string};
-export function Workspace({documentMode,n8n,live,setupError,section,requestedRun,configured,signedIn,initialRuns,databaseError}:Props){
- const salesError=setupError||(live&&n8n?"LIVE Sales requires DIRECT mode.":"");
+type Props={model:string;documentMode:string;n8n:boolean;live:boolean;setupError:string;section:string;requestedRun?:string;configured:boolean;signedIn:boolean;initialRuns:Run[];databaseError:string};
+export function Workspace({model,documentMode,n8n,live,setupError,section,requestedRun,configured,signedIn,initialRuns,databaseError}:Props){
+ const salesError=setupError||(live&&n8n&&!model?"LIVE Sales requires DIRECT mode.":"");
  const [sample,setSample]=useState(0);
  const [runs,setRuns]=useState<Run[]>(initialRuns);
  const [ready,setReady]=useState(signedIn);
@@ -66,7 +66,8 @@ export function Workspace({documentMode,n8n,live,setupError,section,requestedRun
   setBusy(true);
   try{
    const submission=await submissionFor(checked.data);
-   const existing=runs.find(r=>r.idempotency_key===(n8n?"n8n:":live?"live:":"")+submission.idempotency_key);
+   // Server-side live keys also depend on the active provider and model.
+   const existing=!live&&runs.find(r=>r.ai_mode==="fixture"&&r.idempotency_key===(n8n?"n8n:":"")+submission.idempotency_key);
    if(existing){setSelected(existing.id);setNotice("Identical input already exists. Opened the existing run.");return;}
    if(signedIn){
     const response=await fetch("/api/runs",{method:"POST",headers:{"Content-Type":"application/json","X-Workflow":n8n?"n8n":"direct","X-Sales-Mode":live?"live":"fixture"},body:JSON.stringify(submission)});
@@ -128,7 +129,7 @@ export function Workspace({documentMode,n8n,live,setupError,section,requestedRun
     {section==="sales"&&<>
      <div className="page-heading"><div><div className="title-icon green"><SalesModuleIcon size={26}/></div><h1>Sales AI</h1><p>Qualify prospective businesses and prepare outreach for human review.</p></div><button className="button secondary" onClick={()=>{setInput(examples[sample]);setError("");setNotice("Fictional example loaded.");setSelected(undefined);}}> <FlaskConical size={16}/> Load fictional example</button></div>
      <label className="field">Synthetic example<select value={sample} onChange={e=>setSample(Number(e.target.value))}>{examples.map((x,i)=><option key={i} value={i}>{x.company}</option>)}</select></label>
-     {salesError?<div role="alert" className="alert info">{salesError} {configured&&!signedIn&&<Link href="/login">Sign in</Link>}</div>:live?<div className="alert info">LIVE · DIRECT · Synthetic data only. Qualification sends lead details and observations to OpenAI and may incur charges. Verify drafts before review. No site is fetched or message sent.</div>:<div className="alert info"><FlaskConical size={18}/><div><strong>Deterministic fixture workflow</strong><p>Processes supplied observations using fixed rules. No website fetch, real AI call or message delivery. Use fictional data only.</p></div></div>}
+     {salesError?<div role="alert" className="alert info">{salesError} {configured&&!signedIn&&<Link href="/login">Sign in</Link>}</div>:live?<div className="alert info">LIVE · {n8n?"N8N":"DIRECT"} · Synthetic data only. {model?"Local Ollama · "+model:"Qualification sends lead details and observations to OpenAI and may incur charges."} Verify drafts before review. No site is fetched or message sent.</div>:<div className="alert info"><FlaskConical size={18}/><div><strong>Deterministic fixture workflow</strong><p>Processes supplied observations using fixed rules. No website fetch, real AI call or message delivery. Use fictional data only.</p></div></div>}
      {error&&<div className="alert error" role="alert">{error}</div>}{notice&&<div className="alert success" role="status"><Check size={18}/>{notice}</div>}
      <div className="sales-layout">
       <form className="panel form-panel" onSubmit={submit}><div className="panel-heading"><h2>Lead details</h2><p>Provide the context used to evaluate the opportunity.</p></div><div className="field-grid">
@@ -136,7 +137,7 @@ export function Workspace({documentMode,n8n,live,setupError,section,requestedRun
        <Field label="Industry / sector" value={input.sector} onChange={v=>setInput({...input,sector:v})} placeholder="Industrial HVAC" required/>
        <Field label="City" value={input.city} onChange={v=>setInput({...input,city:v})} placeholder="Casablanca" required/>
        <Field label="Website (optional)" value={input.website} onChange={v=>setInput({...input,website:v})} placeholder="https://example.com"/>
-      </div><Field label="Supplied website observations" value={input.observations} onChange={v=>setInput({...input,observations:v})} placeholder="Describe supplied fictional observations, not assumptions..." multiline required maxLength={2000}/><Field label="Proposed service" value={input.service} onChange={v=>setInput({...input,service:v})} placeholder="Website redesign and lead capture" required/><Field label="Contact information (optional, fictional)" value={input.contact} onChange={v=>setInput({...input,contact:v})} placeholder="Fictional role / contact alias"/><button type="submit" className="button primary full" disabled={busy||!ready||!!salesError}><Sparkles size={18}/>{busy?"Processing…":live?"Qualify with OpenAI":"Qualify lead"}<ArrowRight size={17}/></button><p className="form-foot"><ShieldCheck size={14}/> Draft only · No messages are sent</p></form>
+      </div><Field label="Supplied website observations" value={input.observations} onChange={v=>setInput({...input,observations:v})} placeholder="Describe supplied fictional observations, not assumptions..." multiline required maxLength={2000}/><Field label="Proposed service" value={input.service} onChange={v=>setInput({...input,service:v})} placeholder="Website redesign and lead capture" required/><Field label="Contact information (optional, fictional)" value={input.contact} onChange={v=>setInput({...input,contact:v})} placeholder="Fictional role / contact alias"/><button type="submit" className="button primary full" disabled={busy||!ready||!!salesError}><Sparkles size={18}/>{busy?"Processing…":live?model?"Qualify with Ollama":"Qualify with OpenAI":"Qualify lead"}<ArrowRight size={17}/></button><p className="form-foot"><ShieldCheck size={14}/> Draft only · No messages are sent</p></form>
       <div>{chosen?<Result key={chosen.id+chosen.status} run={chosen} busy={busy} onReview={body=>review(chosen,body)}/>:<div className="panel result-placeholder"><Empty icon={<Sparkles size={26}/>}><strong>Qualification result</strong><p>Load an example or fill in the form, then qualify the lead to view the evidence, scoring breakdown and draft.</p></Empty></div>}</div>
      </div>
     </>}
@@ -144,20 +145,20 @@ export function Workspace({documentMode,n8n,live,setupError,section,requestedRun
      <div className="page-heading"><div><h1>Run history</h1><p>Track saved automation results and their review status.</p></div><Link className="button primary" href="/sales"><Sparkles size={16}/> New run</Link></div>
      <div className="panel"><div className="table-header"><div><h2>Sales runs</h2><Link href="/support">Open Support inbox</Link><p>{runs.length} saved in {signedIn?"Supabase":"this browser"}</p></div><label className="select-wrap"><span className="sr-only">Filter status</span><select value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">All statuses</option><option value="needs_review">Needs review</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select></label></div>{runs.filter(r=>filter==="all"||r.status===filter).length?<RunTable runs={runs.filter(r=>filter==="all"||r.status===filter)}/>:<Empty><strong>No matching runs</strong><p>New results will appear here when you qualify a lead.</p></Empty>}</div>
     </>}
-    {section==="support"&&<Inbox key={String(signedIn)} signedIn={signedIn} blocked={setupError} live={live} n8n={n8n}/>}
-    {section==="documents"&&<Documents signedIn={signedIn} configured={configured} mode={documentMode}/>}
+    {section==="support"&&<Inbox model={model} key={String(signedIn)} signedIn={signedIn} blocked={setupError} live={live} n8n={n8n}/>}
+    {section==="documents"&&<Documents model={model} signedIn={signedIn} configured={configured} mode={documentMode}/>}
     {section==="knowledge"&&<Knowledge configured={configured} signedIn={signedIn}/>}
     {section==="payments"&&<Payments configured={configured} signedIn={signedIn}/>}
     {section==="voice"&&<Voice configured={configured} signedIn={signedIn}/>}
     {section==="settings"&&<>
      <div className="page-heading"><div><h1>Workspace settings</h1><p>Configure the integrations as development progresses.</p></div></div>
      <div className="settings-grid"><div className="panel settings-panel"><span className="module-icon green"><Database size={23}/></span><h2>Storage &amp; authentication</h2><p>{signedIn?"Signed in to Supabase.":"Local browser fixture workspace — no authenticated or shared persistence."}</p><div className="settings-row"><span>Supabase configuration</span><strong>{configured?"Configured":"Not configured"}</strong></div><div className="settings-row"><span>Authenticated session</span><strong>{signedIn?"Active":"None"}</strong></div>{configured&&!signedIn&&<Link href="/login" className="button secondary">Sign in <LogIn size={16}/></Link>}{signedIn&&<button className="button secondary" onClick={logout}>Sign out <LogOut size={16}/></button>}{!signedIn&&<button className="button secondary" onClick={()=>{if(confirm("Clear local Sales, Support, invoice, payment and simulated booking history?")){localStorage.removeItem("nexaflow:voice:fixture:v1");localStorage.removeItem("nexaflow:payments:fixture:v1");localStorage.removeItem("nexaflow:invoices:v1");localStorage.removeItem("nexaflow:support:fixture:v1");save([]);}}}>Clear local fixture history</button>}</div>
-     <div className="panel settings-panel"><span className="module-icon purple"><Sparkles size={23}/></span><h2>AI provider</h2><p>{setupError || (live?"OpenAI structured drafts. Usage may incur charges.":"Deterministic rules. No model calls.")}</p><Mode live={live} n8n={n8n}/><div className="settings-row"><span>Execution</span><strong>{n8n?"N8N":"DIRECT"}</strong></div></div>
+     <div className="panel settings-panel"><span className="module-icon purple"><Sparkles size={23}/></span><h2>AI provider</h2><p>{setupError || (live?model?"Local Ollama · "+model:"OpenAI structured drafts. Usage may incur charges.":"Deterministic rules. No model calls.")}</p><Mode live={live} n8n={n8n}/><div className="settings-row"><span>Execution</span><strong>{n8n?"N8N":"DIRECT"}</strong></div></div>
      <div className="panel settings-panel"><span className="module-icon amber"><GitBranch size={23}/></span><h2>Workflow engine</h2><p>Sales and Support run directly or via authenticated n8n callbacks.</p><div className="settings-row"><span>Execution</span><strong>{n8n?"N8N":"DIRECT"}</strong></div><div className="settings-row"><span>n8n workflow</span><strong>{n8n?"Selected":"Off"}</strong></div></div>
      <div className="panel settings-panel"><span className="module-icon cyan"><BookOpen size={23}/></span><h2>Development setup</h2><p>Use the repository README and environment examples. Never enter API keys in this interface, and do not use real customer data in fixture mode.</p><Link href="/" className="text-link">Return to overview <ArrowRight size={15}/></Link></div></div>
     </>}
     {section==="login"&&<div className="login-wrap"><div className="panel form-panel"><div className="panel-heading"><h1>Sign in</h1><p>Use a development account in your configured Supabase project.</p></div>{signedIn?<><p>You are signed in.</p><button className="button secondary" onClick={logout}>Sign out</button><Link href="/" className="text-link">Return to overview</Link></>:configured?<Login/>:<><div className="alert info">Supabase is not configured. Add the project URL and publishable key to web/.env.local and restart the local server.</div><Link href="/" className="button secondary">Continue with local fixtures</Link></>}</div></div>}
-    <footer className="footer"><span>NexaFlow AI · Development build 0.1.0</span><span>{live?"LIVE":"FIXTURE"} · Drafts only</span></footer>
+    <footer className="footer"><span>NexaFlow AI · Development build 0.1.0</span><span>{live?model?"LIVE · Ollama":"LIVE":"FIXTURE"} · Drafts only</span></footer>
    </div>
   </main>
  </div>;

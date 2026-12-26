@@ -1,3 +1,4 @@
+import {localModel} from "./ollama";
 import "server-only";
 import { createClient } from "@supabase/supabase-js";
 import { randomUUID } from "node:crypto";
@@ -13,7 +14,8 @@ function failure(error: string, status = 503) {
 export async function processLive(s: Submission, owner: string, cap: number) {
   const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!,
     {auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
-  const key = "live:" + s.idempotency_key;
+  if(localModel()&&Buffer.byteLength(JSON.stringify(s.input))>3200)return failure("Shorten the local model input.",413);
+  const key = (localModel()?localModel()+":":"live:") + s.idempotency_key;
   const {data: day, error} = await db.rpc("reserve_sales", {p_owner:owner,p_key:key,p_limit:cap});
   if (error) return failure("Cannot reserve usage. Check the Sales migration and server key.");
   if (day === "limit") return failure("Daily LIVE allowance reached.", 429);

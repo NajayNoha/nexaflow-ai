@@ -40,7 +40,7 @@ function Review({row,signedIn,busy,decide}:{row:Invoice;signedIn:boolean;busy:bo
   {row.status==="approved"&&(signedIn?<a className="button primary" href={"/api/invoices?export="+row.id}>Export CSV</a>:<button className="button primary" onClick={()=>download(row)}>Export CSV</button>)}
  </section>;
 }
-export function Documents({signedIn,configured,mode}:{signedIn:boolean;configured:boolean;mode:string}){
+export function Documents({model,signedIn,configured,mode}:{model:string;signedIn:boolean;configured:boolean;mode:string}){
  const [text,setText]=useState("");
  const [file,setFile]=useState<File>();
  const [rows,setRows]=useState<Invoice[]>([]);
@@ -97,7 +97,7 @@ export function Documents({signedIn,configured,mode}:{signedIn:boolean;configure
  if(!["fixture","live"].includes(mode))return <p role="alert">Set DOCUMENT_AI_MODE to fixture or live.</p>;
  return <>
   <div className="page-heading"><div><h1>Document AI</h1><p>Extract, reconcile and approve invoices for CSV export.</p></div></div>
-  <div className="alert info">{mode==="live"?"LIVE · DIRECT · Invoice text goes to OpenAI and may incur charges.":"FIXTURE · DIRECT · Fixed extraction rules. No AI calls."} Use synthetic invoices only.</div>
+  <div className="alert info">{mode==="live"?model?"LIVE · DIRECT · Local Ollama · "+model+" · 3,200 bytes maximum.":"LIVE · DIRECT · Invoice text goes to OpenAI and may incur charges.":"FIXTURE · DIRECT · Fixed extraction rules. No AI calls."} Use synthetic invoices only.</div>
   {blocked?<div className="panel form-panel"><Link href="/login" className="button primary">Sign in to review invoices</Link></div>:<>
   {error&&<div className="alert error" role="alert">{error}</div>}{notice&&<div className="alert success" role="status">{notice}</div>}
   <div className="sales-layout invoice-layout">

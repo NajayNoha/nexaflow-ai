@@ -1,4 +1,4 @@
-// Use only the generated local synthetic account against the running fixture server.
+// Use only the generated local synthetic account against the running local server.
 const {chromium}=require("../web/node_modules/playwright");
 const {parseEnv}=require("node:util");
 const {readFileSync}=require("node:fs");
@@ -6,7 +6,9 @@ const assert=require("node:assert/strict");
 async function check(){
  const baseURL="http://127.0.0.1:3000";
  const health=await (await fetch(baseURL+"/api/health")).json();
- assert.equal(health.ai,"fixture");
+ const mode=process.argv.includes("--ollama")?"live":"fixture";
+ assert.equal(health.ai,mode);
+ if(mode==="live")assert.match(health.localModel,/^qwen3:/);
  assert.equal(health.workflow,"n8n");
  const {email,password}=parseEnv(readFileSync(".env.demo","utf8"));
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
@@ -23,10 +25,10 @@ async function check(){
   await page.getByLabel("Subject").fill(title);
   await page.getByRole("button",{name:"Triage ticket"}).click();
   await page.getByText(/Escalation required/).waitFor();
-  await page.getByText(/FIXTURE · N8N · needs review/).waitFor();
+  await page.getByText(new RegExp(mode.toUpperCase()+" · N8N · needs review")).waitFor();
   await page.getByLabel("Reply draft").fill("Synthetic escalation review.");
   await page.getByRole("button",{name:"Approve draft"}).click();
-  await page.getByText(/FIXTURE · N8N · approved/).waitFor();
+  await page.getByText(new RegExp(mode.toUpperCase()+" · N8N · approved")).waitFor();
   await page.reload();
   await page.getByRole("button",{name:new RegExp(title)}).click();
   assert.equal(await page.getByLabel("Reply draft").inputValue(),"Synthetic escalation review.");

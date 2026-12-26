@@ -45,7 +45,7 @@ npx.cmd --yes supabase@3.8.0 status -o env | node workflows/local-setup.cjs
 
 - With port 3000 free, `node workflows/test-routing.cjs` tests the two real n8n workflows against mock callbacks, including failures.
 - With the app running in FIXTURE and N8N, `node workflows/verify-local.cjs` exercises signed-in API calls, real n8n processing, duplicate detection, persisted reviews, cross-account access and quota concurrency. It creates four synthetic records in the local demo account and removes only its temporary isolation account.
-- Choose WORKFLOW_MODE=direct to bypass n8n explicitly. Restart after environment changes. Browser-only fixtures require blank Supabase settings. LIVE Sales requires direct mode. LIVE Support uses the same server model settings and reservation budget as Sales. Do not enable paid inference without approval.
+- Choose WORKFLOW_MODE=direct to bypass n8n explicitly. Restart after environment changes. Browser-only fixtures require blank Supabase settings. LIVE Sales supports n8n with local Ollama. OpenAI Sales requires direct mode. LIVE Support uses the same server model settings and reservation budget as Sales. Do not enable paid inference without approval.
 
 - Set CHROMIUM_PATH to a local Chrome executable and run `node workflows/browser-check.cjs` for signed-in mobile Support approval and persistence.
 

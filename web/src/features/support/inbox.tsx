@@ -5,7 +5,7 @@ import {z} from "zod";
 import {examples,priorities,recordSchema,ticket,triage,type SupportRecord} from "./triage";
 
 const key="nexaflow:support:fixture:v1";
-export function Inbox({signedIn,blocked,live,n8n}:{signedIn:boolean;blocked:string;live:boolean;n8n:boolean}){
+export function Inbox({model,signedIn,blocked,live,n8n}:{model:string;signedIn:boolean;blocked:string;live:boolean;n8n:boolean}){
  const [rows,setRows]=useState<SupportRecord[]>([]);
  const [input,setInput]=useState({subject:"",message:""});
  const [filter,setFilter]=useState("all");
@@ -57,7 +57,7 @@ export function Inbox({signedIn,blocked,live,n8n}:{signedIn:boolean;blocked:stri
  }
  return <>
   <div className="page-heading"><div><h1>Support AI</h1><p>Classify requests and review replies. No messages are sent.</p></div></div>
-  <div className="alert info">{live?"LIVE · OpenAI may incur charges":"FIXTURE · Fixed rules, no AI calls"} · {n8n?"N8N":"DIRECT"} · Synthetic tickets only</div>
+  <div className="alert info">{live?model?"LIVE · Local Ollama · "+model:"LIVE · OpenAI may incur charges":"FIXTURE · Fixed rules, no AI calls"} · {n8n?"N8N":"DIRECT"} · Synthetic tickets only</div>
   {(error||blocked)&&<div className="alert error" role="alert">{error||blocked} {!signedIn&&blocked&&<Link className="text-link" href="/login">Sign in</Link>}</div>}
   <div className="sales-layout">
    <div className="panel form-panel">

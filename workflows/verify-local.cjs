@@ -1,4 +1,4 @@
-// Synthetic integration check. Local services only. No model calls.
+// Synthetic integration check. Local services only. Use --ollama to exercise the local model.
 const fs=require("node:fs"),{parseEnv}=require("node:util");
 const {createClient}=require("../web/node_modules/@supabase/supabase-js");
 const {request}=require("../web/node_modules/playwright");
@@ -14,9 +14,11 @@ const other=createClient(url,cfg.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,{auth});
 const baseURL="http://127.0.0.1:3000";
 const tag=randomUUID().slice(0,8);
 async function verify(){
- const api=await request.newContext({baseURL});
+ const api=await request.newContext({baseURL,timeout:50000});
+ const mode=process.argv.includes("--ollama")?"live":"fixture";
  const health=await (await api.get("/api/health")).json();
- assert.equal(health.ai,"fixture");assert.equal(health.workflow,"n8n");
+ assert.equal(health.ai,mode);assert.equal(health.workflow,"n8n");
+ if(mode==="live")assert.match(health.localModel,/^qwen3:/);
  const login=await api.post("/api/auth/login",{data:creds});
  assert.equal(login.status(),200,"Local login");
  const second={email:"isolation-"+tag+"@example.test",password:randomUUID()};
@@ -28,7 +30,7 @@ async function verify(){
   assert.equal((await stranger.post("/api/auth/login",{data:second})).status(),200);
   for(const urgent of [false,true]){
    const input={subject:(urgent?"Checkout outage ":"Delivery timing ")+tag,message:urgent?"Checkout down for all customers.":"When will my parcel arrive?"};
-   const data={input,mode:"fixture",workflow:"n8n"};
+   const data={input,mode:mode,workflow:"n8n"};
    const response=await api.post("/api/support",{data});
    if(!response.ok())throw Error("Ticket "+response.status()+" "+(await response.json()).error);
    const row=await response.json();
@@ -47,7 +49,7 @@ async function verify(){
    const input={company:"Test "+tag,sector:fit?"Construction":"Retail",city:"Agadir",website:"",
     observations:fit?"Missing quote form on mobile.":"Lists three local offices.",service:"Web redesign",contact:""};
    const data={module:"sales",input,idempotency_key:createHash("sha256").update(JSON.stringify(input)).digest("hex")};
-   const options={data,headers:{"X-Workflow":"n8n","X-Sales-Mode":"fixture"}};
+   const options={data,headers:{"X-Workflow":"n8n","X-Sales-Mode":mode}};
    const response=await api.post("/api/runs",options);
    if(!response.ok())throw Error("Sales "+response.status()+" "+(await response.json()).error);
    const {run}=await response.json();

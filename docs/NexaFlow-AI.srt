@@ -1,0 +1,91 @@
+1
+00:00:00,458 --> 00:00:03,125
+What happens when a customer says checkout is
+down?
+
+2
+00:00:03,375 --> 00:00:07,750
+NexaFlow AI turns that message into a case a
+human can review.
+
+3
+00:00:08,208 --> 00:00:10,833
+Support AI flags the outage as urgent.
+
+4
+00:00:11,083 --> 00:00:14,458
+It highlights the customer's own words and
+drafts a reply.
+
+5
+00:00:14,917 --> 00:00:17,750
+Sales AI uses the same workflow pattern.
+
+6
+00:00:18,000 --> 00:00:22,667
+This lead scores seventy out of a hundred, so
+the sales team gets a draft to review.
+
+7
+00:00:23,125 --> 00:00:24,875
+Here's how the two workflows run.
+
+8
+00:00:25,125 --> 00:00:29,833
+NexaFlow saves the job in Supabase and sends its
+ID to n8n.
+
+9
+00:00:30,292 --> 00:00:34,250
+n8n calls the app, which asks Ollama to run Qwen
+locally.
+
+10
+00:00:34,500 --> 00:00:38,625
+The app checks the output. Then n8n routes the
+result for review.
+
+11
+00:00:39,083 --> 00:00:42,583
+Document AI reads an invoice directly with
+Ollama.
+
+12
+00:00:42,833 --> 00:00:46,625
+It checks the totals and unlocks CSV export
+after approval.
+
+13
+00:00:47,083 --> 00:00:49,292
+How long do I have to send a purchase back?
+
+14
+00:00:49,542 --> 00:00:54,542
+Knowledge AI searches by meaning and cites the
+policy. Thirty days from delivery.
+
+15
+00:00:55,000 --> 00:00:58,083
+Payment AI investigates a simulated timeout.
+
+16
+00:00:58,333 --> 00:01:03,208
+It flags high risk and recommends checking the
+response time before anyone retries.
+
+17
+00:01:03,667 --> 00:01:05,833
+Voice AI is a text simulation.
+
+18
+00:01:06,083 --> 00:01:10,208
+The receptionist saves a demo booking only after
+the visitor confirms.
+
+19
+00:01:10,667 --> 00:01:13,042
+Six modules, one local workspace.
+
+20
+00:01:13,292 --> 00:01:15,667
+People stay in control of what happens next.

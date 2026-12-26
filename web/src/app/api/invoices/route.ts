@@ -1,3 +1,4 @@
+import {localModel,providerError} from "@/lib/ollama";
 import {createHash} from "node:crypto";
 import {z} from "zod";
 import {admin,fail} from "@/lib/jobs";
@@ -39,7 +40,7 @@ export async function POST(req:Request){
   const input=source.safeParse(pdf?await pdfText(bytes):bytes.toString("utf8"));
   if(!input.success||input.data.includes("\u0000"))return fail("Use 12–24,000 characters of invoice text.",400);
   const text=input.data.replaceAll("\r\n","\n");
-  const fingerprint=createHash("sha256").update(text).digest("hex");
+  const fingerprint=createHash("sha256").update(mode==="live"&&localModel()?localModel()+":":"").update(text).digest("hex");
   const match={user_id:s.user.id,mode,fingerprint};
   const lookup=()=>s.supabase.from("invoices").select("*").match(match).maybeSingle();
   const prior=await lookup();
@@ -51,8 +52,9 @@ export async function POST(req:Request){
   const key="invoice:"+fingerprint;
   if(mode==="live"){
    const limit=Number(process.env.MAX_AI_RUNS_PER_USER_PER_DAY??20);
-   if(!process.env.OPENAI_API_KEY||!process.env.OPENAI_CHAT_MODEL||!Number.isInteger(limit)||limit<1||limit>100)
-    return fail("Check OpenAI credentials, model and daily allowance.");
+   if(localModel() && Buffer.byteLength(text)>3200)return fail("Local invoices must fit 3,200 bytes. Paste a shorter excerpt.",413);
+   if(providerError()||!Number.isInteger(limit)||limit<1||limit>100)
+    return fail(providerError()||"Check daily allowance.");
    const reservation=await db.rpc("reserve_sales",{p_owner:s.user.id,p_key:key,p_limit:limit});
    if(reservation.error)return fail("Could not reserve model usage.");
    if(!/^\d{4}-\d{2}-\d{2}$/.test(reservation.data))return fail("Daily limit or previous attempt. Check history and retry tomorrow UTC.",429);

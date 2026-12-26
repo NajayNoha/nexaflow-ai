@@ -1,3 +1,5 @@
+import {localModel} from "./ollama";
+import {liveProvider} from "@/features/sales/live";
 import "server-only";
 import {createClient} from "@supabase/supabase-js";
 import {createHash,timingSafeEqual} from "node:crypto";
@@ -29,21 +31,17 @@ async function processJob(id:string,module:Module){
  const config=salesConfig();
  if(config.error||job.mode!==config.mode||job.workflow!==config.workflow)throw new Error("Configuration changed");
  let result;
- if(module==="sales"){
-  if(job.mode!=="fixture")throw new Error("Unsupported mode");
-  result=qualifyFixture(salesInputSchema.parse(job.input));
- }else{
-  const input=ticket.parse(job.input);
-  if(job.mode==="live"){
-   const key="support:"+job.fingerprint;
-   const {data:day}=await db.rpc("reserve_sales",{p_owner:job.user_id,p_key:key,p_limit:config.cap});
-   if(typeof day!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(day))throw new Error("Usage blocked");
-   try{result=await analyze(input);}
-   finally{
-    await db.from("sales_attempts").update({outcome:result?"saved":"failed"}).eq("owner_id",job.user_id).eq("day",day).eq("fingerprint",key);
-   }
-  }else result=triage(input);
- }
+ if(job.mode==="live"){
+  if(module==="sales"&&!localModel())throw Error("Unsupported provider");
+  const key=module+":"+job.fingerprint;
+  const {data:day}=await db.rpc("reserve_sales",{p_owner:job.user_id,p_key:key,p_limit:config.cap});
+  if(typeof day!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(day))throw Error("Usage blocked");
+  try{
+   result=module==="sales"?await liveProvider.qualify(salesInputSchema.parse(job.input)):await analyze(ticket.parse(job.input));
+  }finally{
+   await db.from("sales_attempts").update({outcome:result?"saved":"failed"}).eq("owner_id",job.user_id).eq("day",day).eq("fingerprint",key);
+  }
+ }else result=module==="sales"?qualifyFixture(salesInputSchema.parse(job.input)):triage(ticket.parse(job.input));
  const branch=branchFor(module,result);
  const {data}=await db.from("workflow_jobs").update({result,status:"processed"}).eq("id",id)
   .eq("user_id",job.user_id).eq("status","running").select("id").single();
@@ -58,7 +56,7 @@ async function complete(id:string,module:Module,branch:string){
  if(job.status!=="processed"||branch!==branchFor(module,job.result))throw new Error("Invalid branch");
  if(module==="sales"){
   const run=runSchema.parse({id,module,status:"needs_review",ai_mode:job.mode,workflow_mode:job.workflow,
-   data_mode:"synthetic",input:job.input,result:job.result,idempotency_key:"n8n:"+job.fingerprint,
+   data_mode:"synthetic",input:job.input,result:job.result,idempotency_key:(job.mode==="live"?"ollama:":"n8n:")+job.fingerprint,
    created_at:job.created,finished_at:new Date().toISOString(),storage:"supabase"});
   const {error}=await db.from("automation_runs").insert(toRow(run,job.user_id));
   if(error&&error.code!=="23505")throw new Error("Save failed");
@@ -89,9 +87,10 @@ export async function internal(req:Request,action:"process"|"complete"){
 export async function dispatch(owner:string,module:Module,input:unknown){
  const {mode,workflow,error}=salesConfig();
  if(error||!process.env.SUPABASE_SECRET_KEY)return fail(error||"Configure the server database secret.");
- if(module==="sales"&&mode==="live")return fail("LIVE Sales requires DIRECT mode.");
+ if(module==="sales"&&mode==="live"&&!localModel())return fail("LIVE Sales requires DIRECT mode.");
  const db=admin();
- const fingerprint=createHash("sha256").update(JSON.stringify(input)).digest("hex");
+ if(mode==="live"&&localModel()&&Buffer.byteLength(JSON.stringify(input))>3200)return fail("Shorten input to fit the local model (3,200 bytes including field names).",413);
+ const fingerprint=createHash("sha256").update(mode==="live"&&localModel()?localModel()+":":"").update(JSON.stringify(input)).digest("hex");
  const fields={user_id:owner,module,mode,workflow,fingerprint};
  const created=await db.from("workflow_jobs").insert({...fields,input}).select("id").single();
  let id=created.data?.id;
@@ -124,7 +123,7 @@ export async function dispatch(owner:string,module:Module,input:unknown){
    }
   }catch{
    await db.from("workflow_jobs").update({status:"failed"}).eq("id",id).eq("user_id",owner).in("status",["queued","running","processed"]);
-   return fail("Workflow failed. Check service availability, provider limits and validation before retrying.");
+   return fail(mode==="live"&&localModel()?"Workflow failed. Check local Ollama, the model, and n8n. Invalid output or daily limits can also block a run.":"Workflow failed. Check service availability, provider limits and validation before retrying.");
   }
  }
  const {data:row}=await db.from("workflow_jobs").select().match(fields).eq("id",id).single();

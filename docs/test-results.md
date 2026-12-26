@@ -55,3 +55,16 @@ Verified second-account vector and chunk isolation, blocked foreign deletion, du
 - Lint, typechecking and 49 unit tests passed. Production build succeeded in a separate workspace copy with a nested lockfile warning. All 11 Playwright cases passed against the isolated production fixture on 3108, including mobile payment simulation and anonymous endpoint rejection.
 - Supabase migration 202612250006 applied with RLS enabled. node workflows/verify-payments.cjs --isolated passed against a temporary server on 3106. Verified rejected unexpected fields, concurrent replay, changed payload conflict, successful no-action events, foreign reads and reviews denied, seeded critical escalation and final decision locking. Missing model returned 503. The temporary account was removed.
 - Real signed-in MiniLM payment ranking remains unverified. No real transactions or outbound alerts.
+
+## Phase 6 · 26 December 2026
+- npm run lint and npm run typecheck passed. npm test: 54/54 across 9 files. npm run build passed with NEXT_TELEMETRY_DISABLED=1 and APPDATA redirected to a writable temporary directory.
+- All 13 individual Playwright Chrome fixture tests reported OK (including confirmation, cancellation, duplicate slot refusal, persistence, mobile width and anonymous booking denial); the runner hung during web-server teardown and was interrupted. Reran against the independently started browser-only preview at 127.0.0.1:3108 with PLAYWRIGHT_USE_PREVIEW=1: 13 passed in 19.8 seconds, exit 0. Verified the preview health and Voice route return HTTP 200.
+- Migration and authenticated booking/RLS verification pending: Docker daemon access denied in this session, even though the local gateway responded. Added the local-only workflows/verify-voice.cjs verifier; syntax check passed, not executed. Live ElevenLabs not implemented or tested. No external actions or paid calls.
+
+## Ollama local checkpoint
+
+- Qwen3 1.7B Q4_K_M on GTX 1650. Ollama reported all 1,702,593,821 model bytes in VRAM with 4,096 context. Cold startup exceeded the workflow timeout on first use. Run `node web/scripts/warm-ollama.mjs` before presenting.
+- Sales and Support use LIVE local generation via n8n. Quotes are constrained to source text. Suspected account compromise uses fixed security response options. Documents run directly with source-constrained amounts and human review. Knowledge uses local MiniLM and extractive answers. Payments are synthetic. Voice is simulated text.
+- From web, lint, typecheck and production build passed. PowerShell `$env:TEST_OLLAMA='1'` followed by `npm test` passed 70 tests including 12 real examples. Without the flag, 58 run and 12 are skipped. Fixture Playwright passed all 13 in Chrome using one worker.
+- All six signed-in scripts passed locally. The --ollama checks covered both n8n branches for Sales and Support, review and isolation, mobile support persistence, invoice PDF extraction, CSV export and duplicate handling. Knowledge citations, local payment ranking and simulated booking conflicts also passed.
+- No paid inference. Test inputs were synthetic. Results do not establish accuracy on unseen documents. Keep inputs short, review drafts and validate totals.

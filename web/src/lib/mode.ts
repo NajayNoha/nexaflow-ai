@@ -1,4 +1,5 @@
 import "server-only";
+import {providerError} from "./ollama";
 
 export function salesConfig() {
   const mode = process.env.AI_MODE ?? "fixture";
@@ -13,8 +14,9 @@ export function salesConfig() {
     error = "Set AI_MODE to fixture or live.";
   else if (mode === "live") {
     if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
-        !process.env.SUPABASE_SECRET_KEY || !process.env.OPENAI_API_KEY?.trim() || !process.env.OPENAI_CHAT_MODEL?.trim())
-      error = "LIVE requires Supabase, a server secret, OpenAI key and model in web/.env.local.";
+        !process.env.SUPABASE_SECRET_KEY)
+      error = "LIVE requires Supabase and server credentials.";
+    else if(providerError()) error=providerError();
     else if (!Number.isInteger(cap) || cap < 1 || cap > 100)
       error = "Set the daily AI run limit between 1 and 100.";
   }

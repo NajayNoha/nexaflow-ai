@@ -1,3 +1,4 @@
+import {localModel} from "@/lib/ollama";
 import {salesConfig} from "@/lib/mode";
 import {notFound} from "next/navigation";
 import {Workspace} from "@/components/workspace";
@@ -19,5 +20,5 @@ export default async function Page({params,searchParams}:{params:Promise<{sectio
   else {try{initial=(data??[]).map(fromRow);}catch{databaseError="Run data is incompatible with this version.";}}
  }
  const {mode,error,workflow}=salesConfig();
- return <Workspace documentMode={process.env.DOCUMENT_AI_MODE??"fixture"} n8n={workflow==="n8n"} live={mode==="live"} setupError={error || ((mode==="live"||workflow==="n8n")&&!session?"Sign in to use the configured workflow.":"")} section={current} requestedRun={run} configured={configured} signedIn={!!session} initialRuns={initial} databaseError={databaseError}/>;
+ return <Workspace model={localModel()} documentMode={process.env.DOCUMENT_AI_MODE??"fixture"} n8n={workflow==="n8n"} live={mode==="live"} setupError={error || ((mode==="live"||workflow==="n8n")&&!session?"Sign in to use the configured workflow.":"")} section={current} requestedRun={run} configured={configured} signedIn={!!session} initialRuns={initial} databaseError={databaseError}/>;
 }

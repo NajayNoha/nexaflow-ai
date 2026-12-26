@@ -13,20 +13,22 @@ const db=createClient(url,cfg.SUPABASE_SECRET_KEY,{auth});
 const other=createClient(url,cfg.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,{auth});
 const demo=parseEnv(readFileSync(".env.demo","utf8"));
 async function verify(){
+ const mode=process.argv.includes("--ollama")?"live":"fixture";
  const health=await (await fetch(baseURL+"/api/health")).json();
- assert.deepEqual(health.documents,{ai:"fixture",workflow:"direct"});
+ assert.deepEqual(health.documents,{ai:mode,workflow:"direct"});
+ if(mode==="live")assert.match(health.localModel,/^qwen3:/);
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
- const stranger=await request.newContext({baseURL});
+ const stranger=await request.newContext({baseURL,timeout:50000});
  const account={email:"invoice-"+crypto.randomUUID()+"@example.test",password:crypto.randomUUID()};
  const {data:{user}}=await db.auth.admin.createUser({...account,email_confirm:true});
  assert.ok(user);
  try{
   const page=await browser.newPage({baseURL});
-  page.setDefaultTimeout(12000);
+  page.setDefaultTimeout(40000);
   const api=page.request;
   for(const [agent,data] of [[api,account],[stranger,demo]])assert.equal((await agent.post("/api/auth/login",{data})).status(),200);
   assert.ok(!(await other.auth.signInWithPassword(demo)).error);
-  const upload=(data,mime="application/pdf")=>api.post("/api/invoices",{data,headers:{"Content-Type":mime,"X-Document-Mode":"fixture"}});
+  const upload=(data,mime="application/pdf")=>api.post("/api/invoices",{data,headers:{"Content-Type":mime,"X-Document-Mode":mode}});
   const pdf=name=>readFileSync("web/tests/invoices/"+name+".pdf");
   for(const [data,msg] of [[pdf("scan"),"OCR"],[pdf("eleven-pages"),"10 pages"],[Buffer.from("%PDF-1.4 invalid"),"damaged"],[Buffer.from("not PDF"),"Expected"],[Buffer.alloc(5242881),"large"]]){
    const res=await upload(data);
@@ -65,9 +67,20 @@ async function verify(){
   console.log("PDF, duplicate, invalid approval, owner isolation, locked review, exact minor units, export passed");
   const text="Supplier: Fictional\nInvoice number: DEMO\nDate: 2026-01-02\nSubtotal: 100\nTax: 20\nCurrency: EUR\nTotal: 125";
   const pair=await Promise.all([upload(text,"text/plain"),upload(text,"text/plain")]);
-  const [a,b]=await Promise.all(pair.map(r=>r.json()));
-  assert.equal(a.row.id,b.row.id);
-  assert.notEqual(a.duplicate,b.duplicate);
+  const success=pair.filter(r=>r.ok());
+  assert.ok(success.length>0);
+  const a=await success[0].json();
+  if(success.length===2){
+   const b=await success[1].json();
+   assert.equal(a.row.id,b.row.id);
+   assert.notEqual(a.duplicate,b.duplicate);
+  }else{
+   assert.equal(mode,"live");
+   assert.equal(pair.find(r=>!r.ok()).status(),429);
+   const replay=await (await upload(text,"text/plain")).json();
+   assert.equal(replay.row.id,a.row.id);
+   assert.ok(replay.duplicate);
+  }
   assert.equal((await api.patch("/api/invoices",{data:{id:a.row.id,details:a.row.details,status:"rejected"}})).status(),200);
   assert.equal((await api.get("/api/invoices?export="+a.row.id)).status(),409);
   console.log("Concurrent text deduplication and rejected export passed");

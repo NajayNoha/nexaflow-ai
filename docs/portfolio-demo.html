@@ -1,0 +1,43 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NexaFlow AI • Portfolio walkthrough</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6fa;color:#132841;font:16px/1.55 system-ui}header,main{width:min(96%,1500px);margin:auto}header,nav,footer{display:flex;align-items:center;gap:8px;flex-wrap:wrap}header{padding:18px 0;justify-content:space-between}b{letter-spacing:-.6px;font-size:21px}small{font-size:12px;font-weight:700;letter-spacing:1px;color:#077566}button,a{background:white;color:inherit;border:1px solid #dbe2ee;border-radius:10px;padding:9px 13px;cursor:pointer;text-decoration:none;font:600 14px system-ui}button:hover,a:hover{border-color:#008e81}button.active,#next{background:#18314e;color:white}main{display:grid;grid-template-columns:minmax(285px,27%) 1fr;gap:22px}aside,article{background:white;border:1px solid #dde6ef;border-radius:18px;padding:24px}h1{font-size:clamp(24px,2.25vw,36px);letter-spacing:-1px;line-height:1.15;margin:16px 0}p{color:#42566c}#flow{background:#e6f6f3;border-radius:12px;padding:16px;margin:20px 0;font-weight:600;color:#095c55;font-size:15px}footer{margin:24px 0}article{height:calc(100vh - 110px);overflow:auto;padding:0}img{width:100%;display:block;cursor:zoom-in}img.zoom{width:1400px;cursor:zoom-out}section{padding:5%;max-width:900px}section div{border-left:4px solid #128677;background:#edf7f6;padding:14px 18px;margin:12px 0}section b{font-size:17px}#step{margin:0 auto 0 0}aside{align-self:start}#hint{font-size:13px} @media(max-width:950px){main{grid-template-columns:1fr}article{height:auto;max-height:80vh}aside{padding:18px}header{gap:14px}}
+</style>
+<header><b>NexaFlow <span style="color:#078477">AI</span></b><nav></nav><button id="play">▶ Play demo</button></header>
+<main><aside><small id="mode"></small><h1></h1><p id="talk"></p><div id="flow"></div><footer><span id="step"></span><button id="prev" aria-label="Previous">←</button><button id="next">Next →</button></footer><a id="live" target="_blank" rel="noopener">Open live module ↗</a><p id="hint">Replay of a local run with fictional data. Scroll inside the screen for more detail. Click to zoom. Use ← and → to step through.</p></aside>
+<article><img alt=""><section hidden><small>WORKFLOW TRACE · TWO LOCAL RUNS</small><h1>Who does what?</h1>
+<div><b>1 &nbsp; NexaFlow → Supabase</b><br>The app validates the signed-in user's submission and saves a queued job. It sends the job ID to n8n.</div>
+<div><b>2 &nbsp; Receive → Process</b><br>The n8n webhook accepts the ID. Process calls NexaFlow's authenticated server endpoint. The server loads the matching job and asks Ollama for structured JSON.</div>
+<div><b>3 &nbsp; Ollama → NexaFlow</b><br>Qwen3 generates a draft or ticket analysis on the GPU. Server code checks the fields and quoted evidence, computes the sales score and applies escalation rules.</div>
+<div><b>4 &nbsp; Decision → Review or Normal</b><br>Sales checks the 70-point threshold. Support checks whether escalation is required. Both examples followed Review. Normal also leaves drafts for a person to check.</div>
+<div><b>5 &nbsp; Complete or Failure</b><br>The selected n8n node calls the app to save the outcome. A failed processing request follows the failure path. No customer message goes out.</div>
+</section></article></main>
+<script>
+const modules=['Sales','Support','Documents','Knowledge','Payments','Voice','Workflow'],paths=modules.map(m=>m.toLowerCase());
+const slides=[
+[0,1,"LIVE · OLLAMA + N8N","Which lead should I call?","I start with Atlas Fluid Systems, a fictional HVAC business. I supply the observations myself, including the missing quote form. The app never visits the website.","Sales rep → Load fictional example → Qualify with Ollama"],
+[0,2,"RESULT · REVIEW","70 points triggers review","The app scores sector fit, evidence and project fit. Ollama writes the outreach. I check the quote and edit the email before approval. In this run the subject came back in English, so I would translate it for a French audience.","25 sector + 25 evidence + 20 project + 0 contact = 70 / 100"],
+[1,1,"LIVE · OLLAMA + N8N","Checkout is down","A customer reports that nobody can place orders. I click Triage ticket to classify the issue and prepare a reply.","Support agent → Checkout outage → Triage ticket"],
+[1,2,"RESULT · REVIEW","An outage gets escalated","Ollama proposes a category, summary and reply. An outage rule forces urgent priority. n8n routes the job for specialist review. The reply stays editable.","Technical → Urgent → Human review"],
+[2,1,"LIVE · OLLAMA DIRECT","Read an invoice","I upload a fictional digital PDF. The server extracts its text and asks Ollama to identify the supplier, invoice number, dates and amounts.","Finance team → Digital PDF → Extract invoice"],
+[2,2,"RESULT · VALIDATION","Check the arithmetic","The app checks extracted values against the text and reconciles the amounts. I compare the fields with the source before approving.","Invoice PDF-104 → Total 1,440.00 → Amounts reconcile"],
+[2,3,"RESULT · CSV VERIFIED","Release the reviewed data","I approve the example and export the CSV. The downloaded file contained the verified total. Approval unlocks export without posting anything to an accounting system.","Human approval → Download CSV"],
+[3,1,"LOCAL · MINILM + PGVECTOR","Find the right policy","I index a returns policy and ask how long I have to send a purchase back. The wording differs from the policy, so the search compares meaning.","Internal team → Index document → Find answer"],
+[3,2,"RESULT · CITED EXCERPT","30 days from delivery","The policy says an unused item may be returned within 30 days of delivery. I open the citation so the audience can verify that condition in the source.","MiniLM vectors → Supabase pgvector → Source excerpt"],
+[4,1,"SYNTHETIC · LOCAL RANKING","A payment times out","I submit a simulated timeout. A late response leaves the outcome uncertain, so I want a safe way to investigate.","Operations analyst → Payment timeout → Analyze event"],
+[4,2,"RESULT · HIGH RISK","Check before retrying","Rules assign high severity. MiniLM ranks the troubleshooting checks. Here I compare latency with the deadline, then look for a missing callback. I flag the issue for reconciliation instead of repeating a payment.","No real money moves. No automated retry."],
+[5,1,"SIMULATED · TEXT ONLY","Book a consultation","I play a fictional visitor named Demo A, choose website help and select slot 1. The receptionist waits for explicit confirmation.","Reception → Demo A → website → 1"],
+[5,2,"RESULT · DEMO BOOKING","Confirmation is required","I type CONFIRM. The app saves a simulated booking and prevents double-booking. There is no microphone, phone call or external calendar action.","CONFIRM → Save simulated booking"],
+[6,0,"ARCHITECTURE · SALES + SUPPORT","Ollama writes. n8n routes.","My Next.js server connects the two. It owns the business rules and validates model output. Supabase holds the job and its review status. Only Sales and Support use this n8n path.","Sales → Review ✓   •   Support → Review ✓"]
+];
+const $=s=>document.querySelector(s);let i=0,timer;
+function pause(){clearInterval(timer);timer=null;$('#play').textContent='▶ Play demo'}
+function render(){const [m,f,mode,title,talk,flow]=slides[i];$('h1').textContent=title;$('#mode').textContent=mode;$('#talk').textContent=talk;$('#flow').textContent=flow;$('#step').textContent=(i+1)+' / '+slides.length;
+$('section').hidden=!!f;const image=$('img');image.style.display=f?'block':'none';image.className='';if(f){image.src='demo-frames/'+paths[m]+'-'+f+'.png';image.alt=title} $('article').scrollTop=0;$('article').scrollLeft=0;
+$('#live').href=f?'http://127.0.0.1:3000/'+paths[m]:'http://127.0.0.1:5678';$('#live').textContent=f?'Open live '+modules[m]+' ↗':'Open n8n ↗';
+document.querySelectorAll('nav button').forEach((b,n)=>b.classList.toggle('active',n===m));}
+function go(n){pause();i=(n+slides.length)%slides.length;render()}
+modules.forEach((m,n)=>{let b=document.createElement('button');b.textContent=m;b.onclick=()=>go(slides.findIndex(s=>s[0]===n));$('nav').append(b)});
+$('#next').onclick=()=>go(i+1);$('#prev').onclick=()=>go(i-1);$('img').onclick=()=>{pause();$('img').classList.toggle('zoom')};
+document.onkeydown=e=>{if(e.key==='ArrowRight')go(i+1);if(e.key==='ArrowLeft')go(i-1)};
+$('#play').onclick=()=>{if(timer)return pause();if(i===slides.length-1)go(0);$('#play').textContent='Ⅱ Pause';timer=setInterval(()=>{i++;render();if(i===slides.length-1)pause()},8500)};render();
+</script></html>
