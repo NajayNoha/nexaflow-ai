@@ -1,0 +1,229 @@
+{
+  "id": "NexaSales0000001",
+  "name": "NexaFlow sales",
+  "active": false,
+  "nodes": [
+    {
+      "name": "Receive",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "NexaSales0000001",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "nexaflow/sales",
+        "authentication": "headerAuth",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "NexaWebhook00001",
+          "name": "NexaFlow inbound"
+        }
+      },
+      "id": "NexaSales00000010"
+    },
+    {
+      "name": "Process",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        300,
+        0
+      ],
+      "onError": "continueErrorOutput",
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:3000/api/internal/process",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { runId: $('Receive').first().json.body.runId, module: 'sales' } }}",
+        "options": {
+          "timeout": 36000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "NexaCallback0001",
+          "name": "NexaFlow callback"
+        }
+      },
+      "id": "NexaSales00000011"
+    },
+    {
+      "name": "Score at least 70",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        570,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "check",
+              "leftValue": "={{ $json.branch }}",
+              "rightValue": "review",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "NexaSales00000012"
+    },
+    {
+      "name": "Review",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        840,
+        -140
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:3000/api/internal/complete",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { runId: $('Receive').first().json.body.runId, module: 'sales', branch: 'review' } }}",
+        "options": {
+          "timeout": 36000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "NexaCallback0001",
+          "name": "NexaFlow callback"
+        }
+      },
+      "id": "NexaSales00000013"
+    },
+    {
+      "name": "Normal",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        840,
+        90
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:3000/api/internal/complete",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { runId: $('Receive').first().json.body.runId, module: 'sales', branch: 'normal' } }}",
+        "options": {
+          "timeout": 36000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "NexaCallback0001",
+          "name": "NexaFlow callback"
+        }
+      },
+      "id": "NexaSales00000014"
+    },
+    {
+      "name": "Failure",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        840,
+        330
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:3000/api/internal/complete",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { runId: $('Receive').first().json.body.runId, module: 'sales', branch: 'failed' } }}",
+        "options": {
+          "timeout": 36000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "NexaCallback0001",
+          "name": "NexaFlow callback"
+        }
+      },
+      "id": "NexaSales00000015"
+    }
+  ],
+  "connections": {
+    "Receive": {
+      "main": [
+        [
+          {
+            "node": "Process",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process": {
+      "main": [
+        [
+          {
+            "node": "Score at least 70",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Score at least 70": {
+      "main": [
+        [
+          {
+            "node": "Review",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Normal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

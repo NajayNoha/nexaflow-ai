@@ -1,0 +1,30 @@
+import {test,expect} from "@playwright/test";
+test("mobile fixture triage, replay, filtering and final review",async({page})=>{
+ await page.setViewportSize({width:390,height:844});
+ await page.goto("/payments");
+ await expect(page.getByText(/FIXTURE · Fixed runbook/)).toBeVisible();
+ const analyze=page.getByRole("button",{name:"Analyze event"});
+ await analyze.click();
+ await expect(page.getByText("HIGH · needs review")).toBeVisible();
+ await expect(page.getByRole("checkbox")).toHaveCount(2);
+ await page.getByRole("button",{name:"Replay same event"}).click();
+ await expect(page.locator("tbody tr")).toHaveCount(1);
+ await page.getByRole("button",{name:"Mark reviewed"}).click();
+ await page.reload();
+ await expect(page.getByText("HIGH · reviewed")).toBeVisible();
+ await page.getByLabel("Scenario").selectOption("success");
+ await analyze.click();
+ await expect(page.getByText("NONE · no action")).toBeVisible();
+ await expect(page.getByRole("button",{name:"Flag for escalation"})).toHaveCount(0);
+ await page.getByLabel("Severity").selectOption("high");
+ await expect(page.locator("tbody tr")).toHaveCount(1);
+ await page.getByLabel("Scenario").selectOption("invalid_test_signature");
+ await analyze.click();
+ await expect(page.getByRole("button",{name:"Mark reviewed"})).toHaveCount(0);
+ await page.getByRole("button",{name:"Flag for escalation"}).click();
+ await expect(page.getByText("CRITICAL · escalated")).toBeVisible();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+});
+test("anonymous payment requests fail closed",async({request})=>{
+ for(const method of ["GET","POST","PATCH"])expect((await request.fetch("/api/payments",{method})).status()).toBe(401);
+});
