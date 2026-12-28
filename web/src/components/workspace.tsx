@@ -1,5 +1,6 @@
 "use client";
 import {useEffect,useState,type FormEvent,type ReactNode} from "react";
+import {Briefing} from "./briefing";
 import Link from "next/link";
 import {useRouter} from "next/navigation";
 import {
@@ -114,6 +115,7 @@ export function Workspace({model,documentMode,n8n,live,setupError,section,reques
     {databaseError&&<div className="alert error">{databaseError}</div>}
     {section==="overview"&&<>
      <div className="page-heading"><div><div className="eyebrow"><span className="live-dot"/> DEVELOPMENT WORKSPACE</div><h1>Automation overview</h1><p>Build, test and review intelligent business workflows.</p></div><Link className="button primary" href="/sales"> <Sparkles size={17}/> New qualification <ArrowRight size={16}/></Link></div>
+     {signedIn&&n8n&&<Briefing/>}
      <div className="welcome"><div className="welcome-content"><span className="welcome-label"><Workflow size={15}/> NEXAFLOW / FOUNDATION</span><h2>One workspace.<br/>Six ways to automate.</h2><p>Start with lead qualification, then connect AI providers and automation workflows as each module is implemented.</p><Link href="/sales" className="button light">Start Sales AI <ArrowRight size={16}/></Link></div><div className="flow-visual" aria-hidden="true"><div className="flow-orb orb-a"/><div className="flow-orb orb-b"/><div className="flow-node node-1"><FileText size={20}/><span>Input</span></div><span className="wire wire-1"/><div className="flow-node node-2"><Sparkles size={22}/><span>Process</span></div><span className="wire wire-2"/><div className="flow-node node-3"><ShieldCheck size={22}/><span>Review</span></div><div className="flow-caption"><span className="live-dot"/> HUMAN-IN-THE-LOOP</div></div></div>
      <div className="stats-grid">
       <Stat title="Sales runs" value={runs.length} icon={<Activity size={19}/>} detail={signedIn?"Database records":"Saved in this browser"}/>
@@ -184,4 +186,3 @@ function Login(){
  async function submit(e:FormEvent){e.preventDefault();setBusy(true);setError("");try{const res=await fetch("/api/auth/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,password})});const data=await res.json();if(!res.ok)throw new Error(data.error||"Login failed.");router.push("/");router.refresh();}catch(e){setError(e instanceof Error?e.message:"Login failed.");}finally{setBusy(false);}}
  return <form onSubmit={submit}><label className="field"><span>Email</span><input type="email" value={email} onChange={e=>setEmail(e.target.value)} autoComplete="email" required/></label><label className="field"><span>Password</span><input type="password" value={password} onChange={e=>setPassword(e.target.value)} autoComplete="current-password" required/></label>{error&&<div className="alert error">{error}</div>}<button type="submit" className="button primary full" disabled={busy}>{busy?"Signing in…":"Sign in"}<ArrowRight size={16}/></button></form>;
 }
-

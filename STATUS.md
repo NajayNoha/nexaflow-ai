@@ -1,4 +1,6 @@
 # NexaFlow AI — development status
+Overview now offers signed-in n8n users a review brief and failure guidance. Both use mode-specific counts and make no changes to jobs.
+
 Local Ollama checkpoint verified. Sales and Support use n8n. Documents use direct local inference.
 
 ## Completed

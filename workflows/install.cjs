@@ -14,11 +14,13 @@ const creds=[
  ["NexaCallback0001","NexaFlow callback","X-NexaFlow-Internal",env.INTERNAL_WORKFLOW_SECRET]
 ].map(([id,name,header,value])=>({id,name,type:"httpHeaderAuth",data:{name:header,value}}));
 if(creds.some(x=>!x.data.value||x.data.value.length<32)||creds[0].data.value===creds[1].data.value)throw Error("Set distinct webhook secrets");
-const flows=[require("./01-support-triage.json"),require("./02-sales-qualification.json")];
+const additions=[require("./03-review-brief.json"),require("./04-recovery.json")];
+const upgrade=process.argv.includes("--add-guides");
+const flows=upgrade?additions:[...additions,require("./01-support-triage.json"),require("./02-sales-qualification.json")];
 try{
  const version=docker("exec","-T","n8n","n8n","--version").trim();
- load(creds,"credentials");
- console.log("Imported header credentials");
+ if(!upgrade) load(creds,"credentials");
+ if(!upgrade) console.log("Imported header credentials");
  load(flows,"workflow");
  for(const flow of flows){
   docker("exec","-T","n8n","n8n",version.startsWith("1.")?"update:workflow":"publish:workflow","--id="+flow.id,...(version.startsWith("1.")?["--active=true"]:[]));

@@ -1,0 +1,73 @@
+{
+  "id": "NexaBrief0000001",
+  "name": "NexaFlow Review brief",
+  "active": false,
+  "nodes": [
+    {
+      "name": "Receive",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "NexaBrief0000001",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "nexaflow/brief",
+        "authentication": "headerAuth",
+        "responseMode": "lastNode",
+        "options": {},
+        "responseData": "firstEntryJson"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "NexaWebhook00001",
+          "name": "NexaFlow inbound"
+        }
+      },
+      "id": "NexaBrief00000010"
+    },
+    {
+      "id": "NexaBrief00000011",
+      "name": "Prioritize escalations, then sales, then routine support",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        360,
+        0
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "NexaBrief00000012",
+              "name": "action",
+              "value": "={{ $json.body.urgent > 0 ? 'urgent' : $json.body.sales > 0 ? 'sales' : $json.body.support > 0 ? 'support' : 'clear' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Receive": {
+      "main": [
+        [
+          {
+            "node": "Prioritize escalations, then sales, then routine support",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccess": "none",
+    "saveDataError": "none"
+  }
+}

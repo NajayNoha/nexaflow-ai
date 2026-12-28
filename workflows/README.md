@@ -1,6 +1,8 @@
 # Local workflow lab
 
-Use synthetic examples only. Both exports use the same dedicated n8n instance. The workflows receive only an opaque run ID. They send it to a fixed callback on the Docker Desktop host and branch on server-validated output. Sales routes scores of 70 or more to review. Support routes escalations to review. Normal results also require human approval before use. No email or external messaging node exists.
+Use synthetic examples only. [Read the four workflow walkthroughs](../docs/AI-and-automation.md). On an existing NexaFlow installation, run `node workflows/install.cjs --add-guides` once to add the two count-based guides and restart n8n. Verify with `node workflows/verify-guides.cjs` using the local demo account. Fresh installs include all four.
+
+Sales and Support receive only an opaque run ID. They send it to a fixed callback on the Docker Desktop host and branch on server-validated output. Sales routes scores of 70 or more to review. Support routes escalations to review. Normal results also require human approval before use. No email or external messaging node exists.
 
 ## Reproduce on Windows PowerShell
 

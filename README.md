@@ -1,5 +1,9 @@
 # NexaFlow AI
 
+[Open the phone demo](https://organic-ghostwhite-otter-86.hostingersite.com) · Live synthetic Sales and Support when the host PC is online. Recorded tour available independently.
+
+[AI and automation portfolio note · Six modules and four n8n workflows](docs/AI-and-automation.md)
+
 A local AI workspace that turns customer messages, sales notes and invoices into drafts and records people can check before acting.
 
 [![NexaFlow AI — open the narrated demo](docs/NexaFlow-AI-cover.png)](docs/NexaFlow-AI.mp4)
@@ -49,7 +53,7 @@ flowchart TD
     M -->|Knowledge vectors| V[(Supabase pgvector)]
 ```
 
-Only [Sales](workflows/02-sales-qualification.json) and [Support](workflows/01-support-triage.json) use n8n. Each webhook receives a job ID. The server handles inference and validation. Both branches require human review. Failed requests never silently switch to fixture data.
+[Sales](workflows/02-sales-qualification.json) and [Support](workflows/01-support-triage.json) use n8n. Their webhooks receive a job ID. The [review brief](workflows/03-review-brief.json) and [recovery guide](workflows/04-recovery.json) use aggregate counts when a signed-in user checks priorities. The server handles inference and validation. Both branches require human review. Failed requests never silently switch to fixture data.
 
 - **Structured output.** Zod validates fields. Server checks reject invented quotes and unsupported invoice values.
 - **Account isolation.** Supabase Auth and row-level security restrict records to their owners. Internal callbacks use separate credentials.
