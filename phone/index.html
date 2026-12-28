@@ -1,30 +1,53 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NexaFlow AI | Live lab</title>
 <style>
-*{box-sizing:border-box}body{background:#eff5f6;color:#102b41;font:16px/1.55 system-ui;margin:0}main{max-width:740px;margin:auto;padding:5vw 18px}header,nav{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}header{font-size:20px;font-weight:750}small{font-size:12px;letter-spacing:.08em;color:#07695e}h1{font-size:clamp(33px,6vw,54px);letter-spacing:-.045em;line-height:1.07;margin:42px 0 14px}p{color:#445b69}section{background:white;border:1px solid #d6e3e7;border-radius:20px;padding:22px;margin:20px 0}h2{font-size:21px;letter-spacing:-.03em;margin:6px 0}button{border:none;background:#086959;color:white;font:bold 15px system-ui;border-radius:10px;padding:14px 18px;cursor:pointer}button:disabled{background:#607480}a{color:#086959;font-weight:650}output{display:block;white-space:pre-wrap;overflow-wrap:anywhere;background:#112e45;color:white;padding:20px;border-radius:16px}output:empty{display:none}
+*{box-sizing:border-box}body{background:#eff5f6;color:#102b41;font:16px/1.55 system-ui;margin:0}main{max-width:740px;margin:auto;padding:5vw 18px}header,nav{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}header{font-size:20px;font-weight:750}small{font-size:12px;letter-spacing:.08em;color:#07695e}h1{font-size:clamp(33px,6vw,54px);letter-spacing:-.045em;line-height:1.07;margin:42px 0 14px}p{color:#445b69}section{background:white;border:1px solid #d6e3e7;border-radius:20px;padding:22px;margin:20px 0}h2{font-size:21px;letter-spacing:-.03em;margin:6px 0}button{border:none;background:#086959;color:white;font:bold 15px system-ui;border-radius:10px;padding:14px 18px;cursor:pointer}button:disabled{background:#607480}a{color:#086959;font-weight:650}output{display:block;white-space:pre-wrap;overflow-wrap:anywhere;background:#112e45;color:white;padding:18px;border-radius:16px;font-size:15px}output:empty{display:none}
 </style><main><header>NexaFlow AI <small id="status">CHECKING LOCAL AI</small></header>
-<h1>What needs attention?</h1><p>Try a fictional case. n8n routes the request to a private computer running Ollama. A person reviews the draft. Nothing is sent to customers.</p>
+<h1>What needs attention?</h1><p>Try either fictional case or run both. n8n routes the request to a private computer running Ollama. A person reviews the draft. Nothing is sent to customers.</p>
 <section><small>01 &nbsp; / &nbsp; SUPPORT AI</small><h2>Checkout is down for everyone</h2><p>See how an outage gets prioritized and what the team could say next.</p><button data-kind="support">Triage ticket →</button></section>
 <section><small>02 &nbsp; / &nbsp; SALES AI</small><h2>A missing quote form</h2><p>A fictional construction firm in Agadir has no mobile quote form. Check the opportunity score and read the French follow-up.</p><button data-kind="sales">Qualify lead →</button></section>
-<output aria-live="polite"></output>
-<p>Shared demo · One request per minute. Live runs require the host PC to be online. The recorded tour works independently.</p>
+
+<p>Each case reuses its AI result for up to three hours. If the live service is unavailable, a labeled fixture shows a prepared example.</p>
 <nav><a href="/portfolio-demo.html">Recorded tour · All six modules</a><a href="https://github.com/NajayNoha/nexaflow-ai/blob/main/docs/AI-and-automation.md">Workflow guide ↗</a></nav></main>
 <script>
-const out=document.querySelector("output"),buttons=document.querySelectorAll("button");
-async function check(){let online=false;try{online=(await (await fetch("/status")).json()).online}catch{}
-document.querySelector("#status").textContent=online?"● LOCAL AI ONLINE":"LOCAL AI OFFLINE"}
+const examples={
+ support:"Support · URGENT\n\nEscalate to the on-call team. Checkout is blocking every order.\n\nDraft for review\nWe’re sorry you can’t place an order. We’ve flagged this for urgent investigation and will update you once we have more information.",
+ sales:"Sales · 70/100 priority\n\nVerify the missing mobile form before contacting the prospect.\n\nDraft for review\nBonjour, je n’ai pas trouvé de formulaire de devis sur la version mobile de votre site. Seriez-vous disponible pour échanger sur une solution simple pour vos clients ?"
+};
+async function json(path,options){
+ const response=await fetch(path,{...options,signal:AbortSignal.timeout(10000)});
+ if(!response.ok)throw Error();
+ return response.json();
+}
+async function check(){
+ let online=false;
+ try{online=(await json("/status")).online}catch{}
+ document.querySelector("#status").textContent=online?"● HOST CONNECTED":"HOST UNAVAILABLE";
+}
 check();setInterval(check,12000);
-for(const b of buttons)b.onclick=async()=>{
- buttons.forEach(x=>x.disabled=true);out.textContent="Routing through n8n… Allow up to 90 seconds.";out.scrollIntoView({block:"center"});
- try{
- const r=await fetch("/run",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({kind:b.dataset.kind})});
- if(!r.ok){out.textContent=r.status===429?"Demo busy. Try again in a minute.":"Local AI unavailable. Open the recorded tour below.";return}
- const {id}=await r.json();
- for(let i=0;i<45;i++){
- await new Promise(r=>setTimeout(r,2000));
- const {result}=await (await fetch("/result/"+id)).json();
- if(result){out.textContent=result;return}
- }
- throw Error();
- }catch{out.textContent="No result received. Try the recorded tour."}finally{buttons.forEach(x=>x.disabled=false)}
+for(const b of document.querySelectorAll("[data-kind]")){
+ const out=document.createElement("output");
+ out.setAttribute("aria-live","polite");
+ out.style.marginTop="15px";
+ b.after(out);
+ b.onclick=async()=>{
+  const kind=b.dataset.kind;
+  b.disabled=true;
+  out.textContent="Connecting to the demo…";
+  out.scrollIntoView({block:"nearest"});
+  try{
+   const request=await json("/run",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({kind})});
+   let state=request;
+   const start=Date.now();
+   while(!state.result&&!state.error&&Date.now()-start<155000){
+    out.textContent=(state.started?"Ollama is preparing the draft":"Waiting for the local worker")+" · "+Math.floor((Date.now()-start)/1000)+"s";
+    await new Promise(resolve=>setTimeout(resolve,1500));
+    state=await json("/result/"+request.id);
+   }
+   if(!state.result)throw Error();
+   out.textContent=request.cached?state.result.replace(/^LIVE/,"SAVED AI RESULT"):state.result;
+  }catch{
+   out.textContent="FIXTURE · Live result unavailable. This is a prepared example.\n\n"+examples[kind];
+  }finally{b.disabled=false}
+ };
 }
 </script></html>

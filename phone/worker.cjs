@@ -31,20 +31,20 @@ async function poll(data){
  return r.json();
 }
 async function loop(){
- let next=0,payload={};
+ let payload={};
  for(;;){
  try{
  const {id,kind}=await poll(payload);payload={};
  if(["sales","support"].includes(kind)&&typeof id==="string"&&/^[a-f0-9-]{36}$/.test(id)){
  let result="Live run unavailable. Check the host PC and demo limits.";
- if(Date.now()>next){
- next=Date.now()+55000;
- try{result=await run(kind)}catch{console.warn("Local run failed",kind)}
+ {
+ const timer=setInterval(()=>poll({ping:true}).catch(()=>{}),5000);
+ try{result=await run(kind)}catch{console.warn("Local run failed",kind)}finally{clearInterval(timer)}
  }
  payload={id,result};continue;
  }
  }catch{console.warn("Relay unreachable")}
- await new Promise(resolve=>setTimeout(resolve,5000));
+ await new Promise(resolve=>setTimeout(resolve,3000));
  }
 }
 loop();
